@@ -1,0 +1,12 @@
+id,name
+0,AI_ActionSimple
+1,AI_TargetSimple
+2,AI_AttackEnergy
+3,AI_AttackSimple
+4,AI_TargetEddieSimple
+5,AI_HealAlly
+6,AI_TargetPositiveEffect
+7,AI_TargetNegativeEffect
+8,AI_AttackBasicCooldown
+9,AI_AttackBossChannel
+10,AI_AttackBossChannelEnergy

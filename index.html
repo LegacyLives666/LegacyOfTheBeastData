@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Datos del juego e ids — Legacy of the Beast</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#090607',
+                        charcoal: '#140b0e',
+                        crimsonpanel: '#1b0d12',
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #090607;
+            color: #f4f4f5;
+            overflow-x: hidden;
+        }
+        /* Fondo local con cascada de ruta (fondo.png -> data/fondo.png) */
+        #bg-photo-layer {
+            position: fixed;
+            inset: 0;
+            background-image: url('./fondo.png'), url('./data/fondo.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: -2;
+            pointer-events: none;
+        }
+        #bg-overlay-layer {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(9, 6, 7, 0.82);
+            z-index: -1;
+            pointer-events: none;
+            transition: background-color 0.12s ease;
+        }
+        .glass-surface {
+            background: rgba(20, 11, 14, 0.86);
+            backdrop-filter: blur(12px);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090607;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b1219;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #dc2626;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-red-600 selection:text-white">
+    <!-- Capa de fondo local + velo ajustable -->
+    <div id="bg-photo-layer" aria-hidden="true"></div>
+    <div id="bg-overlay-layer" aria-hidden="true"></div>
+
+    <!-- Notificación Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-crimsonpanel border border-red-500/50 text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+            <span id="toast-msg">Copiado al portapapeles</span>
+        </div>
+    </div>
+
+    <!-- Encabezado Superior -->
+    <header class="border-b border-red-900/50 bg-charcoal/95 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <!-- Controles de Comando, Fondo y Exportación -->
+            <div class="flex flex-wrap items-center gap-2.5 order-2 md:order-1">
+                <div class="flex items-center gap-2 bg-obsidian/90 border border-red-900/50 rounded-xl px-3 py-1.5">
+                    <label for="command-template" class="text-[11px] font-semibold text-red-400 uppercase tracking-wider whitespace-nowrap">Comando</label>
+                    <input type="text" id="command-template" value="/spawn {id}" class="bg-transparent text-xs font-mono text-gray-100 focus:outline-none w-32 sm:w-40" placeholder="/spawn {id}">
+                </div>
+
+                <div class="flex items-center gap-2 bg-obsidian/90 border border-red-900/50 rounded-xl px-3 py-1.5" title="Opacidad del velo oscuro sobre fondo.png">
+                    <label for="bg-opacity-slider" class="text-[11px] font-semibold text-gray-300 whitespace-nowrap">Velo fondo</label>
+                    <input type="range" id="bg-opacity-slider" min="0" max="95" value="82" class="w-20 accent-red-600 cursor-pointer">
+                    <span id="bg-opacity-label" class="text-[11px] font-mono text-red-400 w-9 text-right">82%</span>
+                </div>
+
+                <button id="btn-rescan-local" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-700/30 hover:bg-red-600/40 text-red-200 border border-red-500/40 transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Recargar data/csv/
+                </button>
+
+                <button id="btn-export-json" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-500 text-white transition flex items-center gap-1.5 shadow-lg shadow-red-950/60">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Exportar JSON
+                </button>
+            </div>
+
+            <!-- Bloque Superior Derecho: Logo.png + "Datos del juego e ids" -->
+            <div class="flex flex-col items-end justify-center order-1 md:order-2 ml-auto text-right">
+                <img id="brand-logo-img" src="./Logo.png" alt="Logo Legacy of the Beast"
+                    onerror="if(!this.dataset.triedData){this.dataset.triedData='1';this.src='./data/Logo.png';}else{this.classList.add('hidden');document.getElementById('brand-logo-fallback').classList.remove('hidden');}"
+                    class="h-10 sm:h-11 w-auto object-contain">
+                <div id="brand-logo-fallback" class="hidden text-sm font-extrabold tracking-wide text-red-500 uppercase">
+                    Iron Maiden: Legacy of the Beast
+                </div>
+                <p class="text-xs font-semibold tracking-wide text-gray-300 mt-0.5">Datos del juego e ids</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+        <!-- Franja de Estado de Carga Automática desde data/csv/ -->
+        <section class="glass-surface rounded-2xl p-4 border border-red-900/50 space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span id="autoload-dot" class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse flex-shrink-0"></span>
+                    <p id="autoload-summary" class="text-xs sm:text-sm font-medium text-gray-100">
+                        Cargando archivos automáticamente desde <code class="text-red-400 font-mono">data/csv/</code>...
+                    </p>
+                </div>
+                <span id="autoload-badge" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-obsidian border border-red-800/50 text-gray-300 self-start sm:self-auto">
+                    Modo automático file://
+                </span>
+            </div>
+
+            <!-- Detalle por archivo (cargado desde disco vs respaldo de muestra) -->
+            <div id="file-status-pills" class="flex flex-wrap gap-1.5 pt-1"></div>
+
+            <!-- Respaldo manual opcional (oculto por defecto) -->
+            <details class="pt-1">
+                <summary class="text-[11px] text-gray-400 hover:text-red-300 cursor-pointer select-none">
+                    Respaldo manual opcional (solo si querés inyectar un archivo extra sin ponerlo en data/csv/)
+                </summary>
+                <div class="mt-2.5 p-3 rounded-xl bg-obsidian/90 border border-red-950 flex flex-wrap items-center gap-2.5">
+                    <input type="file" id="manual-files-input" multiple accept=".csv,.txt,.tsv,.json" class="hidden">
+                    <button id="btn-manual-files" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-crimsonpanel hover:bg-red-900/40 text-red-200 border border-red-800/50 transition">
+                        Seleccionar CSV / JSON / TXT
+                    </button>
+                    <span id="manual-files-info" class="text-xs text-gray-400">La carga principal siempre ocurre sola desde <code class="text-gray-300">data/csv/</code> al abrir.</span>
+                </div>
+            </details>
+        </section>
+
+        <!-- Tarjetas de Resumen -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div class="glass-surface rounded-xl p-3.5 border border-red-900/40">
+                <div class="text-[11px] text-gray-400 font-medium">Total Registros</div>
+                <div id="stat-total" class="text-xl font-extrabold text-white mt-0.5">0</div>
+            </div>
+            <div class="glass-surface rounded-xl p-3.5 border border-red-900/40">
+                <div class="text-[11px] text-gray-400 font-medium">Personajes</div>
+                <div id="stat-chars" class="text-xl font-extrabold text-red-400 mt-0.5">0</div>
+            </div>
+            <div class="glass-surface rounded-xl p-3.5 border border-red-900/40">
+                <div class="text-[11px] text-gray-400 font-medium">Echoes</div>
+                <div id="stat-echoes" class="text-xl font-extrabold text-amber-400 mt-0.5">0</div>
+            </div>
+            <div class="glass-surface rounded-xl p-3.5 border border-red-900/40">
+                <div class="text-[11px] text-gray-400 font-medium">Runas / Almas / Frag</div>
+                <div id="stat-rsf" class="text-xl font-extrabold text-purple-400 mt-0.5">0</div>
+            </div>
+            <div class="glass-surface rounded-xl p-3.5 border border-red-900/40">
+                <div class="text-[11px] text-gray-400 font-medium">Llaves & Monedas</div>
+                <div id="stat-km" class="text-xl font-extrabold text-emerald-400 mt-0.5">0</div>
+            </div>
+            <div class="glass-surface rounded-xl p-3.5 border border-red-900/40">
+                <div class="text-[11px] text-gray-400 font-medium">Variables / Refs</div>
+                <div id="stat-vars" class="text-xl font-extrabold text-blue-400 mt-0.5">0</div>
+            </div>
+        </section>
+
+        <!-- Pestañas de Categoría y Barra de Filtros -->
+        <section class="glass-surface rounded-2xl p-4 border border-red-900/50 space-y-3.5">
+            <!-- Pestañas de Categoría -->
+            <div id="category-tabs" class="flex flex-wrap gap-1.5">
+                <button data-cat="all" class="cat-tab active px-3 py-1.5 rounded-xl text-xs font-bold bg-red-600 text-white transition">Todos</button>
+                <button data-cat="character" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian text-gray-300 hover:text-white border border-red-950 transition">Personajes</button>
+                <button data-cat="rune" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian text-gray-300 hover:text-white border border-red-950 transition">Runas</button>
+                <button data-cat="soul" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian text-gray-300 hover:text-white border border-red-950 transition">Almas</button>
+                <button data-cat="fragment" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian text-gray-300 hover:text-white border border-red-950 transition">Fragmentos</button>
+                <button data-cat="echo" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian text-gray-300 hover:text-white border border-red-950 transition">Echoes</button>
+                <button data-cat="key" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian text-gray-300 hover:text-white border border-red-950 transition">Llaves</button>
+                <button data-cat="currency" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian text-gray-300 hover:text-white border border-red-950 transition">Monedas (3000–3011)</button>
+                <button data-cat="variable" class="cat-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian text-gray-300 hover:text-white border border-red-950 transition">Variables</button>
+            </div>
+
+            <!-- Búsqueda y Vista -->
+            <div class="flex flex-col lg:flex-row gap-3">
+                <div class="relative flex-1">
+                    <svg class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <input type="text" id="search-input" placeholder="Buscar por nombre, ID, ícono (icon / spriteName) o locName..." class="w-full bg-obsidian border border-red-900/50 rounded-xl pl-10 pr-9 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-red-500">
+                    <button id="btn-clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs">✕</button>
+                </div>
+
+                <div class="flex items-center gap-1.5 bg-obsidian border border-red-900/50 rounded-xl p-1 self-start lg:self-auto">
+                    <button id="view-grid-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white transition">Tarjetas</button>
+                    <button id="view-table-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white transition">Tabla</button>
+                </div>
+            </div>
+
+            <!-- Filtros Especializados -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-red-950">
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Subfiltro Eddie vs Ally -->
+                    <div id="agent-filter-group" class="flex items-center gap-1 bg-obsidian border border-red-950 rounded-xl p-1 text-xs">
+                        <button data-agent="all" class="agent-btn px-2.5 py-1 rounded-lg font-semibold bg-red-600/30 text-red-200">Todos</button>
+                        <button data-agent="eddie" class="agent-btn px-2.5 py-1 rounded-lg font-medium text-gray-400 hover:text-white">Eddie</button>
+                        <button data-agent="ally" class="agent-btn px-2.5 py-1 rounded-lg font-medium text-gray-400 hover:text-white">Ally</button>
+                    </div>
+
+                    <!-- Clase de Personaje (Colores: Rojo, Azul, Verde, Amarillo, Morado, Rosa) -->
+                    <select id="class-filter" class="bg-obsidian border border-red-900/50 rounded-xl px-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-red-500">
+                        <option value="all">Clase: Todas</option>
+                        <option value="warrior">Warrior (Rojo)</option>
+                        <option value="mage">Magus / Mage (Azul)</option>
+                        <option value="sentinel">Sentinel (Verde)</option>
+                        <option value="gunner">Gunner (Amarillo)</option>
+                        <option value="assassin">Assassin (Morado)</option>
+                        <option value="cosmic">Cosmic / Colourful (Rosa)</option>
+                    </select>
+
+                    <!-- Subfiltro de Echoes -->
+                    <select id="echo-sub-filter" class="bg-obsidian border border-red-900/50 rounded-xl px-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-red-500">
+                        <option value="all">Echoes: Todos los tipos</option>
+                        <option value="normal">Normal / XP / Stats</option>
+                        <option value="evo">Evolución (EVO)</option>
+                        <option value="unique">Únicos / Despertar (Awake)</option>
+                        <option value="ability">Habilidad (Ability+)</option>
+                    </select>
+
+                    <!-- Afinidad -->
+                    <select id="affinity-filter" class="bg-obsidian border border-red-900/50 rounded-xl px-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-red-500">
+                        <option value="all">Afinidad: Todas</option>
+                        <option value="present">Present</option>
+                        <option value="future">Future</option>
+                        <option value="past">Past</option>
+                        <option value="void">Void</option>
+                        <option value="space">Space</option>
+                        <option value="none">None</option>
+                    </select>
+
+                    <!-- Estrellas -->
+                    <select id="star-filter" class="bg-obsidian border border-red-900/50 rounded-xl px-3 py-1.5 text-xs text-gray-200 focus:outline-none focus:border-red-500">
+                        <option value="all">Estrellas: Todas</option>
+                        <option value="0">0 ★</option>
+                        <option value="1">1 ★</option>
+                        <option value="2">2 ★</option>
+                        <option value="3">3 ★</option>
+                        <option value="4">4 ★</option>
+                        <option value="5">5 ★</option>
+                    </select>
+                </div>
+
+                <div class="text-xs text-gray-400">
+                    Mostrando <span id="showing-count" class="text-white font-bold">0</span> registros
+                </div>
+            </div>
+        </section>
+
+        <!-- Vista de Tarjetas -->
+        <section id="grid-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4"></section>
+
+        <!-- Vista de Tabla -->
+        <section id="table-container" class="hidden glass-surface rounded-2xl border border-red-900/50 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-red-900/50 bg-obsidian/90 text-gray-400 uppercase tracking-wider">
+                            <th class="py-3 px-4">Sprite</th>
+                            <th class="py-3 px-4">ID</th>
+                            <th class="py-3 px-4">Nombre</th>
+                            <th class="py-3 px-4">Categoría / Tipo</th>
+                            <th class="py-3 px-4">Detalles</th>
+                            <th class="py-3 px-4 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-red-950/70"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Paginación -->
+        <section id="pagination-bar" class="flex items-center justify-between pt-2 text-xs text-gray-400">
+            <div id="page-info">Página 1 de 1</div>
+            <div class="flex items-center gap-2">
+                <button id="prev-page" class="px-3 py-1.5 rounded-xl bg-charcoal hover:bg-red-950/50 text-gray-200 border border-red-900/50 disabled:opacity-40 transition">Anterior</button>
+                <button id="next-page" class="px-3 py-1.5 rounded-xl bg-charcoal hover:bg-red-950/50 text-gray-200 border border-red-900/50 disabled:opacity-40 transition">Siguiente</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de Detalle del Registro -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-charcoal border border-red-700/60 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="sticky top-0 bg-charcoal/95 backdrop-blur-md border-b border-red-900/50 px-6 py-4 flex items-center justify-between gap-4 z-10">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div id="modal-sprite-box" class="w-14 h-14 rounded-xl bg-obsidian border border-red-900/60 flex items-center justify-center overflow-hidden flex-shrink-0"></div>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="modal-id-badge" class="font-mono text-xs font-bold px-2.5 py-0.5 rounded bg-red-600/20 text-red-300 border border-red-500/40"></span>
+                            <span id="modal-cat-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded bg-white/10 text-gray-200"></span>
+                            <span id="modal-source-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-obsidian text-gray-400 border border-white/10"></span>
+                        </div>
+                        <h3 id="modal-title" class="text-lg font-extrabold text-white truncate mt-1"></h3>
+                    </div>
+                </div>
+                <button id="close-modal" class="text-gray-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition">✕</button>
+            </div>
+
+            <div class="p-6 space-y-5 text-xs">
+                <div class="flex flex-wrap gap-2">
+                    <button id="modal-copy-id" class="px-3.5 py-2 rounded-xl bg-obsidian hover:bg-red-950/60 text-white font-semibold border border-red-800/50 transition">Copiar ID</button>
+                    <button id="modal-copy-cmd" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold transition">Copiar Comando</button>
+                </div>
+
+                <div id="modal-desc-box" class="hidden p-3.5 rounded-xl bg-obsidian/90 border border-red-950 text-gray-300 leading-relaxed"></div>
+                <div id="modal-stats-box" class="hidden space-y-2"></div>
+                <div id="modal-talismans-box" class="hidden space-y-2"></div>
+                <div id="modal-refs-box" class="hidden space-y-2"></div>
+
+                <!-- Notas de Preservación Local -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="modal-note-input" class="font-bold text-gray-200 uppercase tracking-wider text-[11px]">Notas de Preservación / Testing (guardado en navegador)</label>
+                        <span id="modal-note-saved" class="text-[11px] text-emerald-400 opacity-0 transition-opacity">Guardado</span>
+                    </div>
+                    <textarea id="modal-note-input" rows="3" placeholder="Anota comportamientos del personaje, drops, bugs, estado de sprites o pruebas..." class="w-full bg-obsidian border border-red-900/50 rounded-xl p-3 text-xs text-gray-100 focus:outline-none focus:border-red-500"></textarea>
+                </div>
+
+                <!-- Campos Crudos -->
+                <div class="space-y-1.5">
+                    <div class="font-bold text-gray-400 uppercase tracking-wider text-[11px]">Campos del Registro</div>
+                    <pre id="modal-raw-json" class="bg-obsidian border border-red-950 rounded-xl p-3.5 text-[11px] font-mono text-gray-300 overflow-x-auto max-h-60"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // MONEDAS PRECARGADAS (3000 - 3011)
+        // =====================================================================
+        const CURRENCIES = [
+            { id: '3000', idx: '1', name: 'Stamina' },
+            { id: '3001', idx: '2', name: 'Stamina Generator' },
+            { id: '3002', idx: '3', name: 'Gold' },
+            { id: '3003', idx: '4', name: 'Premium' },
+            { id: '3004', idx: '5', name: 'Social Points' },
+            { id: '3005', idx: '6', name: 'AsyncPVP Tickets' },
+            { id: '3006', idx: '7', name: 'AsyncPVP Ticket Generator' },
+            { id: '3007', idx: '8', name: 'AsyncPVP Coin' },
+            { id: '3008', idx: '9', name: 'Frontier Coin' },
+            { id: '3009', idx: '10', name: 'Guild Currency' },
+            { id: '3010', idx: '11', name: 'Guild Tickets' },
+            { id: '3011', idx: '12', name: 'Guild Ticket Generator' }
+        ];
+
+        // =====================================================================
+        // DATOS DE RESPALDO / MUESTRA (SOLO SE USAN SI UN CSV NO ESTÁ EN DISCO)
+        // =====================================================================
+        const SAMPLE_DATA = {
+            idsText: [
+                '30000000\t1:Holy Smoke Eddie I',
+                '30000001\t2:Holy Smoke Eddie II',
+                '30000002\t3:Holy Smoke Eddie III',
+                '30000003\t4:Holy Smoke Eddie IV',
+                '30000004\t5:Holy Smoke Eddie V',
+                '30000005\t6:Carriage Rider Eddie',
+                '30000070\t71:Benjamin Breeg Eddie',
+                '30000110\t111:Desert Marauder',
+                '30000115\t116:Cosmic Sentinel Ally'
+            ].join('\n'),
+            charactersCsv: [
+                'unitNumber;agentType;name;classType;starLevel;level;hp;hpGrowth;atk;atkGrowth;def;defGrowth;ap;apGrowth;mr;mrGrowth;sp;spGrowth;talismanSlot1;talismanSlot2;talismanSlot3;talismanSlot4;talismanSlot5;talismanSlot6;basicAbility1;energyAbility1;specialAbility;passiveEffect;spriteName;spritePath;locName;locDescription;baseCharacter',
+                '3;Eddie;Holy Smoke Eddie IV;warrior;4;1;2136;30;261;5;241;3;95;3;87;1;82;2;FreeSlot;FreeSlot;FreeSlot;Present;Present;Present;10000088;10000701;10000077;0;hud_icon_eddie_holysmoke;Characters;holy_smoke_name;holy_smoke_desc;30000000',
+                '4;Eddie;Carriage Rider Eddie;magus;3;1;1420;24;118;2;130;2;290;6;145;3;94;2;FreeSlot;FreeSlot;Future;Future;None;None;10000081;10000102;10000337;0;hud_icon_eddie_carragerider;Characters;carriage_rider_name;carriage_rider_desc;30000005',
+                '12;Ally;Desert Marauder;gunner;3;1;1290;20;275;5;112;2;80;1;98;2;105;3;Present;Present;None;None;None;None;10000201;10000205;0;0;hud_icon_ally_marauder;Allies;desert_marauder_name;desert_marauder_desc;30000110',
+                '18;Ally;Allied Sentinel Guard;sentinel;4;1;2450;35;165;3;280;5;90;1;190;4;78;1;FreeSlot;FreeSlot;FreeSlot;FreeSlot;None;None;10000301;10000305;10000309;20000010;hud_icon_ally_sentinel;Allies;sentinel_guard_name;sentinel_guard_desc;30000112',
+                '24;Ally;Shadow Stalker;assassin;4;1;1560;22;310;6;120;2;140;3;115;2;122;4;FreeSlot;Present;Future;None;None;None;10000401;10000405;10000409;0;hud_icon_ally_assassin;Allies;shadow_stalker_name;shadow_stalker_desc;30000114',
+                '30;Ally;Celestial Prism;cosmic;5;1;2890;40;295;5;230;4;285;5;225;4;118;3;FreeSlot;FreeSlot;FreeSlot;FreeSlot;FreeSlot;FreeSlot;10000501;10000505;10000509;20000055;hud_icon_ally_cosmic;Allies;celestial_prism_name;celestial_prism_desc;30000115'
+            ].join('\n'),
+            runesCsv: [
+                'locName;locDescription;id;name;starLevel;affinity;lootValue;goldRatio;useTable;sellTable;icon;isEvolutionMaterial',
+                'red_rune_i_name;red_rune_i_desc;40000001;Red Rune I;1;Present;50;3;Rune Table;Sell Table;rune_xp_red;False',
+                'blue_rune_iii_name;blue_rune_iii_desc;40000008;Blue Rune III;3;Future;1000;3;Rune Table;Sell Table;rune_xp_blue;False',
+                'green_rune_v_name;green_rune_v_desc;40000015;Green Rune V;5;Past;4800;3;Rune Table;Sell Table;rune_xp_green;True'
+            ].join('\n'),
+            soulsCsv: [
+                'locName;locDescription;id;name;starLevel;affinity;lootValue;goldRatio;useTable;icon',
+                'soul_rare_name;soul_rare_desc;50000002;Character 3 to 5 Star Soul;3;None;666;1;3 to 5 Star Soul Table;sl_icon_rare_soul',
+                'soul_warrior_name;soul_warrior_desc;50000003;Character Warrior Soul;3;Present;666;1;Warrior Soul Table;sl_icon_warrior_soul'
+            ].join('\n'),
+            fragmentsCsv: [
+                'locName;locDescription;id;name;itemDefId;quantityRequired;convertPercent;lootValue;icon',
+                'frag_rare_soul;frag_rare_soul_desc;150000003;Rare Soul Fragment;50000002;50;20;50;sl_icon_rare_frag',
+                'frag_warrior_soul;frag_warrior_soul_desc;150000004;Rare Warrior Soul Fragment;50000003;120;20;50;sl_icon_warrior_frag'
+            ].join('\n'),
+            echoesCsv: [
+                'locName;locDescription;id;name;starLevel;affinity;lootValue;goldRatio;useTable;sellTable;abilityPowerUp;icon;isEvolutionMaterial',
+                'red_echo_i;red_echo_i_desc;110000000;Red Echo I;1;Present;150;0.5;Echo Table;Sell Table;FALSE;shard_xp_red;False',
+                'red_evo_echo_iii;red_evo_echo_iii_desc;110000020;Red Evo Echo III;3;Present;800;1;Evo Echo Table;Sell Table;FALSE;shard_evo_red;True',
+                'warrior_unique_evo;warrior_unique_evo_desc;110000080;Warrior Unique EVO Echo;5;Present;2500;1;Awake Echo Table;Sell Table;FALSE;Shard_Awake_Warrior;True',
+                'ability_plus_echo;ability_plus_echo_desc;110000050;Ability+ Echo;4;None;1200;1;Ability Table;Sell Table;TRUE;shard_ability_plus;False'
+            ].join('\n'),
+            keysCsv: [
+                'locName;locDescription;id;name;icon;duration;rarityValue;rewardItemDefId',
+                'gangland_key_name;gangland_key_desc;120000000;Gangland Key;KeyDungeonK_Gangland;3600;1;60005193',
+                'gold_key_myth_name;gold_key_myth_desc;120000006;Gold Key Myth;KeyDungeonK_GoldMyth;3600;4;3003'
+            ].join('\n'),
+            variablesCsv: [
+                'id;name;value',
+                '0;MaxStarLevel;11',
+                '1;GoldValue;1',
+                '2;SecretLocationId;117'
+            ].join('\n'),
+            abilitiesCsv: [
+                'id;name;description',
+                '10000088;Smoldering Strike;Deals physical damage and inflicts Burn.',
+                '10000701;Infernal Fog;Damages all enemies and lowers accuracy.',
+                '10000077;Ash & Cinders;Heavy single-target strike with extra hit on Burning foes.'
+            ].join('\n'),
+            localizationCsv: [
+                'key;text',
+                'holy_smoke_name;Holy Smoke Eddie',
+                'holy_smoke_desc;A smoky avenger wielding twin flames and raw grit.',
+                'carriage_rider_name;Carriage Rider Eddie',
+                'carriage_rider_desc; Rides through midnight mist commanding arcane bolts.'
+            ].join('\n')
+        };
+
+        // =====================================================================
+        // ESTADO GLOBAL
+        // =====================================================================
+        const state = {
+            sourcesMeta: {},         // nombreArchivo -> { loadedFromDisk: boolean, count: number, path: string }
+            masterIds: new Map(),      // id -> { id, index, name }
+            crossRefs: new Map(),      // clave/id -> { title, desc }
+            raw: {
+                characters: [],
+                runes: [],
+                souls: [],
+                fragments: [],
+                echoes: [],
+                keys: [],
+                talismans: [],
+                locations: [],
+                variables: []
+            },
+            records: [],
+            filtered: [],
+            category: 'all',
+            agent: 'all',
+            classFilter: 'all',
+            echoSub: 'all',
+            affinity: 'all',
+            starFilter: 'all',
+            search: '',
+            viewMode: 'grid',
+            page: 1,
+            pageSize: 48,
+            notes: {},
+            activeRecord: null
+        };
+
+        try {
+            const savedNotes = localStorage.getItem('lotb_notes_v4');
+            if (savedNotes) state.notes = JSON.parse(savedNotes);
+        } catch (e) {}
+
+        // =====================================================================
+        // REFERENCIAS DOM
+        // =====================================================================
+        const dom = {
+            bgOverlay: document.getElementById('bg-overlay-layer'),
+            bgSlider: document.getElementById('bg-opacity-slider'),
+            bgLabel: document.getElementById('bg-opacity-label'),
+            cmdInput: document.getElementById('command-template'),
+            btnRescan: document.getElementById('btn-rescan-local'),
+            btnExport: document.getElementById('btn-export-json'),
+            manualInput: document.getElementById('manual-files-input'),
+            btnManual: document.getElementById('btn-manual-files'),
+            manualInfo: document.getElementById('manual-files-info'),
+
+            autoloadDot: document.getElementById('autoload-dot'),
+            autoloadSummary: document.getElementById('autoload-summary'),
+            autoloadBadge: document.getElementById('autoload-badge'),
+            fileStatusPills: document.getElementById('file-status-pills'),
+
+            statTotal: document.getElementById('stat-total'),
+            statChars: document.getElementById('stat-chars'),
+            statEchoes: document.getElementById('stat-echoes'),
+            statRsf: document.getElementById('stat-rsf'),
+            statKm: document.getElementById('stat-km'),
+            statVars: document.getElementById('stat-vars'),
+
+            catTabs: document.getElementById('category-tabs'),
+            searchInput: document.getElementById('search-input'),
+            btnClearSearch: document.getElementById('btn-clear-search'),
+            viewGridBtn: document.getElementById('view-grid-btn'),
+            viewTableBtn: document.getElementById('view-table-btn'),
+
+            agentFilterGroup: document.getElementById('agent-filter-group'),
+            classFilter: document.getElementById('class-filter'),
+            echoSubFilter: document.getElementById('echo-sub-filter'),
+            affinityFilter: document.getElementById('affinity-filter'),
+            starFilter: document.getElementById('star-filter'),
+            showingCount: document.getElementById('showing-count'),
+
+            gridContainer: document.getElementById('grid-container'),
+            tableContainer: document.getElementById('table-container'),
+            tableBody: document.getElementById('table-body'),
+            pageInfo: document.getElementById('page-info'),
+            prevPage: document.getElementById('prev-page'),
+            nextPage: document.getElementById('next-page'),
+
+            modal: document.getElementById('detail-modal'),
+            closeModal: document.getElementById('close-modal'),
+            modalSpriteBox: document.getElementById('modal-sprite-box'),
+            modalIdBadge: document.getElementById('modal-id-badge'),
+            modalCatBadge: document.getElementById('modal-cat-badge'),
+            modalSourceBadge: document.getElementById('modal-source-badge'),
+            modalTitle: document.getElementById('modal-title'),
+            modalCopyId: document.getElementById('modal-copy-id'),
+            modalCopyCmd: document.getElementById('modal-copy-cmd'),
+            modalDescBox: document.getElementById('modal-desc-box'),
+            modalStatsBox: document.getElementById('modal-stats-box'),
+            modalTalismansBox: document.getElementById('modal-talismans-box'),
+            modalRefsBox: document.getElementById('modal-refs-box'),
+            modalNoteInput: document.getElementById('modal-note-input'),
+            modalNoteSaved: document.getElementById('modal-note-saved'),
+            modalRawJson: document.getElementById('modal-raw-json'),
+
+            toast: document.getElementById('toast'),
+            toastMsg: document.getElementById('toast-msg')
+        };
+
+        // =====================================================================
+        // UTILIDADES: TEXTO, DELIMITADORES (; y ,) Y COPIADO
+        // =====================================================================
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeKey(str) {
+            return String(str ?? '')
+                .toLowerCase()
+                .replace(/\.png$/i, '')
+                .replace(/[^a-z0-9]/g, '');
+        }
+
+        function showToast(message) {
+            dom.toastMsg.textContent = message;
+            dom.toast.classList.remove('translate-y-20', 'opacity-0');
+            dom.toast.classList.add('translate-y-0', 'opacity-100');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => {
+                dom.toast.classList.remove('translate-y-0', 'opacity-100');
+                dom.toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2100);
+        }
+
+        function copyText(text, label = 'Copiado') {
+            if (!text) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => showToast(`${label}: ${text}`)).catch(() => fallbackCopy(text, label));
+            } else {
+                fallbackCopy(text, label);
+            }
+        }
+
+        function fallbackCopy(text, label) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(`${label}: ${text}`);
+            } catch (e) {
+                showToast('No se pudo copiar');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function buildCommand(id) {
+            const tpl = (dom.cmdInput.value || '/spawn {id}').trim();
+            return tpl.replace(/\{id\}/gi, String(id ?? ''));
+        }
+
+        /**
+         * Parsea texto CSV detectando automáticamente delimitador ';' o ','
+         * y respetando campos entre comillas dobles.
+         */
+        function parseDelimited(rawText) {
+            const text = String(rawText ?? '').replace(/^\uFEFF/, '');
+            const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (lines.length === 0) return [];
+
+            // Detectar ';' vs ',' en la primera línea no vacía
+            let semiCount = 0;
+            let commaCount = 0;
+            let inQuotes = false;
+            const sample = lines[0];
+            for (let i = 0; i < sample.length; i++) {
+                const ch = sample[i];
+                if (ch === '"') inQuotes = !inQuotes;
+                else if (!inQuotes) {
+                    if (ch === ';') semiCount++;
+                    else if (ch === ',') commaCount++;
+                }
+            }
+            const delimiter = semiCount >= commaCount ? ';' : ',';
+
+            function splitRow(line) {
+                const cells = [];
+                let cur = '';
+                let quoted = false;
+                for (let i = 0; i < line.length; i++) {
+                    const ch = line[i];
+                    if (ch === '"') {
+                        if (quoted && line[i + 1] === '"') {
+                            cur += '"';
+                            i++;
+                        } else {
+                            quoted = !quoted;
+                        }
+                    } else if (ch === delimiter && !quoted) {
+                        cells.push(cur.trim());
+                        cur = '';
+                    } else {
+                        cur += ch;
+                    }
+                }
+                cells.push(cur.trim());
+                return cells;
+            }
+
+            const rawHeaders = splitRow(lines[0]);
+            const headers = rawHeaders.map((h, idx) => {
+                const clean = h.replace(/^"|"$/g, '').trim();
+                return clean || `col_${idx}`;
+            });
+
+            const rows = [];
+            for (let i = 1; i < lines.length; i++) {
+                const parts = splitRow(lines[i]);
+                if (parts.every(p => p === '')) continue;
+                const obj = {};
+                headers.forEach((h, idx) => {
+                    obj[h] = (parts[idx] ?? '').replace(/^"|"$/g, '').trim();
+                });
+                rows.push(obj);
+            }
+            return rows;
+        }
+
+        // =====================================================================
+        // CARGA AUTOMÁTICA DESDE data/csv/ (CON RESPALDO A ./ Y data/)
+        // =====================================================================
+        async function fetchFirstAvailable(candidateUrls) {
+            for (const url of candidateUrls) {
+                try {
+                    // cache: 'no-store' evita que el navegador sirva una versión
+                    // vieja al apretar "Recargar data/csv/".
+                    const resp = await fetch(url, { cache: 'no-store' });
+                    if (resp.ok) {
+                        const txt = await resp.text();
+                        if (txt && txt.trim().length > 0) {
+                            return { ok: true, text: txt, url };
+                        }
+                    }
+                } catch (err) {
+                    // En algunos entornos file:// fetch lanza error si la ruta no existe
+                }
+            }
+            return { ok: false, text: '', url: '' };
+        }
+
+        function parseMasterIdsContent(text) {
+            const trimmed = String(text ?? '').trim();
+            if (!trimmed) return 0;
+            let count = 0;
+
+            if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+                try {
+                    const parsed = JSON.parse(trimmed);
+                    if (Array.isArray(parsed)) {
+                        for (const item of parsed) {
+                            if (item && item.id != null) {
+                                state.masterIds.set(String(item.id).trim(), {
+                                    id: String(item.id).trim(),
+                                    index: String(item.index ?? item.idx ?? '').trim(),
+                                    name: String(item.name ?? item.label ?? '').trim()
+                                });
+                                count++;
+                            }
+                        }
+                        return count;
+                    } else if (parsed && typeof parsed === 'object') {
+                        for (const [k, v] of Object.entries(parsed)) {
+                            if (typeof v === 'string') {
+                                const m = v.match(/^(\d+)\s*:\s*(.+)$/);
+                                state.masterIds.set(String(k).trim(), {
+                                    id: String(k).trim(),
+                                    index: m ? m[1] : '',
+                                    name: m ? m[2].trim() : v.trim()
+                                });
+                                count++;
+                            } else if (v && typeof v === 'object') {
+                                state.masterIds.set(String(k).trim(), {
+                                    id: String(k).trim(),
+                                    index: String(v.index ?? v.idx ?? '').trim(),
+                                    name: String(v.name ?? '').trim()
+                                });
+                                count++;
+                            }
+                        }
+                        return count;
+                    }
+                } catch (e) {
+                    // Si falla JSON, caer a formato tabulado
+                }
+            }
+
+            const lines = trimmed.split(/\r?\n/);
+            for (const line of lines) {
+                const cleanLine = line.trim();
+                if (!cleanLine) continue;
+                const tabSplit = cleanLine.split('\t');
+                if (tabSplit.length >= 2) {
+                    const id = tabSplit[0].trim();
+                    const rest = tabSplit.slice(1).join('\t').trim();
+                    const colonIdx = rest.indexOf(':');
+                    const index = colonIdx > -1 ? rest.slice(0, colonIdx).trim() : '';
+                    const name = colonIdx > -1 ? rest.slice(colonIdx + 1).trim() : rest;
+                    if (id) {
+                        state.masterIds.set(id, { id, index, name });
+                        count++;
+                    }
+                }
+            }
+            return count;
+        }
+
+        function registerLookupRows(rows) {
+            for (const row of rows) {
+                const keys = [row.id, row.key, row.locName, row.name].filter(Boolean);
+                const title = row.name || row.text || row.title || row.locName || row.id || '';
+                const desc = row.description || row.desc || row.locDescription || '';
+                for (const k of keys) {
+                    const sk = String(k).trim();
+                    if (sk && !state.crossRefs.has(sk)) {
+                        state.crossRefs.set(sk, { title, desc });
+                    }
+                }
+            }
+        }
+
+        function resetDataStores() {
+            state.sourcesMeta = {};
+            state.masterIds.clear();
+            state.crossRefs.clear();
+            state.raw = {
+                characters: [],
+                runes: [],
+                souls: [],
+                fragments: [],
+                echoes: [],
+                keys: [],
+                talismans: [],
+                locations: [],
+                variables: []
+            };
+        }
+
+        function markSource(label, loadedFromDisk, count, resolvedUrl = '') {
+            state.sourcesMeta[label] = { loadedFromDisk, count, path: resolvedUrl };
+        }
+
+        async function loadAllLocalSources() {
+            resetDataStores();
+
+            const specs = [
+                {
+                    key: 'master',
+                    label: 'character_codes / ids',
+                    candidates: [
+                        './data/csv/character_codes.json',
+                        './data/csv/ids.txt',
+                        './data/character_codes.json',
+                        './data/ids.txt',
+                        './character_codes.json',
+                        './ids.txt'
+                    ],
+                    sampleText: SAMPLE_DATA.idsText,
+                    handler: (txt) => parseMasterIdsContent(txt)
+                },
+                {
+                    key: 'characters',
+                    label: 'Characters.csv',
+                    candidates: ['./data/csv/Characters.csv', './data/csv/characters.csv', './Characters.csv', './characters.csv', './data/Characters.csv'],
+                    sampleText: SAMPLE_DATA.charactersCsv,
+                    handler: (txt) => {
+                        state.raw.characters = parseDelimited(txt);
+                        return state.raw.characters.length;
+                    }
+                },
+                {
+                    key: 'runes',
+                    label: 'Runes.csv',
+                    candidates: ['./data/csv/Runes.csv', './data/csv/runes.csv', './Runes.csv', './runes.csv', './data/Runes.csv'],
+                    sampleText: SAMPLE_DATA.runesCsv,
+                    handler: (txt) => {
+                        state.raw.runes = parseDelimited(txt);
+                        registerLookupRows(state.raw.runes);
+                        return state.raw.runes.length;
+                    }
+                },
+                {
+                    key: 'souls',
+                    label: 'Souls.csv',
+                    candidates: ['./data/csv/Souls.csv', './data/csv/souls.csv', './Souls.csv', './souls.csv', './data/Souls.csv'],
+                    sampleText: SAMPLE_DATA.soulsCsv,
+                    handler: (txt) => {
+                        state.raw.souls = parseDelimited(txt);
+                        registerLookupRows(state.raw.souls);
+                        return state.raw.souls.length;
+                    }
+                },
+                {
+                    key: 'fragments',
+                    label: 'Fragments.csv',
+                    candidates: ['./data/csv/Fragments.csv', './data/csv/fragments.csv', './Fragments.csv', './fragments.csv', './data/Fragments.csv'],
+                    sampleText: SAMPLE_DATA.fragmentsCsv,
+                    handler: (txt) => {
+                        state.raw.fragments = parseDelimited(txt);
+                        registerLookupRows(state.raw.fragments);
+                        return state.raw.fragments.length;
+                    }
+                },
+                {
+                    key: 'echoes',
+                    label: 'Echoes.csv',
+                    candidates: ['./data/csv/Echoes.csv', './data/csv/echoes.csv', './Echoes.csv', './echoes.csv', './data/Echoes.csv'],
+                    sampleText: SAMPLE_DATA.echoesCsv,
+                    handler: (txt) => {
+                        state.raw.echoes = parseDelimited(txt);
+                        registerLookupRows(state.raw.echoes);
+                        return state.raw.echoes.length;
+                    }
+                },
+                {
+                    key: 'keys',
+                    label: 'Keys.csv',
+                    candidates: ['./data/csv/Keys.csv', './data/csv/keys.csv', './Keys.csv', './keys.csv', './data/Keys.csv'],
+                    sampleText: SAMPLE_DATA.keysCsv,
+                    handler: (txt) => {
+                        state.raw.keys = parseDelimited(txt);
+                        registerLookupRows(state.raw.keys);
+                        return state.raw.keys.length;
+                    }
+                },
+                {
+                    key: 'talismans',
+                    label: 'Talisman.csv',
+                    candidates: ['./data/csv/Talisman.csv', './data/csv/talisman.csv', './Talisman.csv', './talisman.csv', './data/Talisman.csv'],
+                    sampleText: '',
+                    handler: (txt) => {
+                        state.raw.talismans = parseDelimited(txt);
+                        registerLookupRows(state.raw.talismans);
+                        return state.raw.talismans.length;
+                    }
+                },
+                {
+                    key: 'locations',
+                    label: 'Locations.csv',
+                    candidates: ['./data/csv/Locations.csv', './data/csv/locations.csv', './Locations.csv', './locations.csv', './data/Locations.csv'],
+                    sampleText: '',
+                    handler: (txt) => {
+                        state.raw.locations = parseDelimited(txt);
+                        registerLookupRows(state.raw.locations);
+                        return state.raw.locations.length;
+                    }
+                },
+                {
+                    key: 'globalVars',
+                    label: 'GlobalVariables.csv',
+                    candidates: ['./data/csv/GlobalVariables.csv', './data/csv/globalvariables.csv', './GlobalVariables.csv', './globalvariables.csv', './data/GlobalVariables.csv'],
+                    sampleText: SAMPLE_DATA.variablesCsv,
+                    handler: (txt) => {
+                        const parsed = parseDelimited(txt).map((r, i) => ({
+                            id: r.id ?? String(i),
+                            sourceTable: 'GlobalVariables',
+                            ...r
+                        }));
+                        state.raw.variables.push(...parsed);
+                        return parsed.length;
+                    }
+                },
+                {
+                    key: 'pvpVars',
+                    label: 'AsyncPVPVariables.csv',
+                    candidates: ['./data/csv/AsyncPVPVariables.csv', './data/csv/asyncpvpvariables.csv', './AsyncPVPVariables.csv', './asyncpvpvariables.csv', './data/AsyncPVPVariables.csv'],
+                    sampleText: '',
+                    handler: (txt) => {
+                        const parsed = parseDelimited(txt).map((r, i) => ({
+                            id: r.id ?? String(i),
+                            sourceTable: 'AsyncPVPVariables',
+                            ...r
+                        }));
+                        state.raw.variables.push(...parsed);
+                        return parsed.length;
+                    }
+                },
+                {
+                    key: 'abilities',
+                    label: 'Abilities.csv',
+                    candidates: ['./data/csv/Abilities.csv', './data/csv/abilities.csv', './Abilities.csv', './abilities.csv', './data/Abilities.csv'],
+                    sampleText: SAMPLE_DATA.abilitiesCsv,
+                    handler: (txt) => {
+                        const rows = parseDelimited(txt);
+                        registerLookupRows(rows);
+                        return rows.length;
+                    }
+                },
+                {
+                    key: 'localization',
+                    label: 'Localization.csv',
+                    candidates: ['./data/csv/Localization.csv', './data/csv/localization.csv', './Localization.csv', './localization.csv', './data/Localization.csv'],
+                    sampleText: SAMPLE_DATA.localizationCsv,
+                    handler: (txt) => {
+                        const rows = parseDelimited(txt);
+                        registerLookupRows(rows);
+                        return rows.length;
+                    }
+                }
+            ];
+
+            let diskFilesCount = 0;
+
+            for (const spec of specs) {
+                const found = await fetchFirstAvailable(spec.candidates);
+                if (found.ok) {
+                    const cnt = spec.handler(found.text);
+                    markSource(spec.label, true, cnt, found.url);
+                    diskFilesCount++;
+                } else if (spec.sampleText) {
+                    const cnt = spec.handler(spec.sampleText);
+                    markSource(spec.label, false, cnt, 'muestra');
+                }
+            }
+
+            renderSourceStatus(diskFilesCount);
+            buildUnifiedRecords();
+        }
+
+        function renderSourceStatus(diskFilesCount) {
+            const isFileProtocol = location.protocol === 'file:';
+            const entries = Object.entries(state.sourcesMeta);
+
+            if (diskFilesCount > 0) {
+                dom.autoloadDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 flex-shrink-0';
+                dom.autoloadSummary.innerHTML = `Se cargaron <span class="text-emerald-400 font-bold">${diskFilesCount}</span> archivo(s) directamente desde disco (<code class="text-red-400 font-mono">data/csv/</code>).`;
+                dom.autoloadBadge.textContent = `Disco: ${diskFilesCount} archivos`;
+            } else if (isFileProtocol) {
+                dom.autoloadDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 flex-shrink-0';
+                dom.autoloadSummary.innerHTML = `Estás abriendo el HTML con <strong>doble clic</strong> (<code class="text-gray-300 font-mono">file://</code>) y el navegador bloquea la lectura de <code class="text-red-400 font-mono">data/csv/</code>. Usá <code class="text-emerald-400 font-mono">iniciar.bat</code> / <code class="text-emerald-400 font-mono">iniciar.sh</code> para abrirlo en <code class="text-gray-300 font-mono">http://localhost:8000</code>.`;
+                dom.autoloadBadge.textContent = 'Requiere servidor local';
+            } else {
+                dom.autoloadDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 flex-shrink-0';
+                dom.autoloadSummary.innerHTML = `No se detectaron CSVs en <code class="text-red-400 font-mono">data/csv/</code>. Mostrando <strong>datos de muestra de respaldo</strong> + monedas 3000–3011.`;
+                dom.autoloadBadge.textContent = 'Respaldo de muestra';
+            }
+
+            dom.fileStatusPills.innerHTML = entries.map(([name, meta]) => {
+                const cls = meta.loadedFromDisk
+                    ? 'bg-emerald-950/70 text-emerald-300 border-emerald-700/50'
+                    : 'bg-obsidian/90 text-gray-400 border-red-950';
+                const tag = meta.loadedFromDisk ? 'disco' : 'muestra';
+                return `<span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full border ${cls}" title="${escapeHtml(meta.path)}">${escapeHtml(name)} (${meta.count}) • ${tag}</span>`;
+            }).join('');
+        }
+
+        // =====================================================================
+        // RESOLUCIÓN DE SPRITES .PNG EN CARPETAS LOCALES
+        // =====================================================================
+        function getSpriteUrls(rawName, fallbackId) {
+            const candidates = [];
+            const pushUnique = (u) => {
+                if (u && !candidates.includes(u)) candidates.push(u);
+            };
+
+            const baseNames = [];
+            if (rawName) {
+                const clean = String(rawName).trim().replace(/\.png$/i, '');
+                if (clean) {
+                    baseNames.push(clean);
+                    if (clean !== clean.toLowerCase()) baseNames.push(clean.toLowerCase());
+                }
+            }
+            if (fallbackId && !/^[A-Za-z]+-/.test(String(fallbackId))) {
+                baseNames.push(String(fallbackId).trim());
+            }
+
+            const folders = [
+                './data/icons/',
+                './data/png/',
+                './icons/',
+                './images/',
+                './img/',
+                './'
+            ];
+
+            for (const b of baseNames) {
+                for (const dir of folders) {
+                    pushUnique(`${dir}${b}.png`);
+                }
+            }
+
+            return {
+                primary: candidates[0] || '',
+                fallbacks: candidates.slice(1)
+            };
+        }
+
+        window.onSpriteError = function(imgEl) {
+            const queue = (imgEl.dataset.fallbacks || '').split('|').filter(Boolean);
+            if (queue.length > 0) {
+                const next = queue.shift();
+                imgEl.dataset.fallbacks = queue.join('|');
+                imgEl.src = next;
+                return;
+            }
+            imgEl.classList.add('hidden');
+            const badge = imgEl.nextElementSibling;
+            if (badge) badge.classList.remove('hidden');
+        };
+
+        function renderSpriteBox(item, sizeClass = 'w-12 h-12') {
+            const label = escapeHtml((item.categoryLabel || 'ID').slice(0, 4).toUpperCase());
+            if (!item.spritePrimary) {
+                return `<div class="${sizeClass} rounded-xl bg-obsidian border border-red-900/40 flex items-center justify-center text-[10px] font-mono font-bold text-gray-500 flex-shrink-0">${label}</div>`;
+            }
+            const fbAttr = escapeHtml((item.spriteFallbacks || []).join('|'));
+            return `
+                <div class="${sizeClass} rounded-xl bg-obsidian border border-red-900/40 flex items-center justify-center overflow-hidden flex-shrink-0">
+                    <img src="${escapeHtml(item.spritePrimary)}" data-fallbacks="${fbAttr}"
+                        onerror="onSpriteError(this)" alt="${escapeHtml(item.name)}"
+                        class="w-full h-full object-contain p-1">
+                    <span class="hidden text-[10px] font-mono font-bold text-gray-500">${label}</span>
+                </div>
+            `;
+        }
+
+        // =====================================================================
+        // COLORES POR CLASE DE PERSONAJE
+        // Warrior (Rojo), Magus/Mage (Azul), Sentinel (Verde),
+        // Gunner (Amarillo), Assassin (Morado), Cosmic/Colourful (Rosa)
+        // =====================================================================
+        function getClassTheme(classType) {
+            const c = String(classType || '').toLowerCase().trim();
+            if (c.includes('warrior')) {
+                return {
+                    label: classType,
+                    badge: 'bg-red-500/20 text-red-300 border-red-500/50',
+                    border: 'border-red-500/45 hover:border-red-400',
+                    dot: 'bg-red-500'
+                };
+            }
+            if (c.includes('mage') || c.includes('magus')) {
+                return {
+                    label: classType,
+                    badge: 'bg-blue-500/20 text-blue-300 border-blue-500/50',
+                    border: 'border-blue-500/45 hover:border-blue-400',
+                    dot: 'bg-blue-500'
+                };
+            }
+            if (c.includes('sentinel')) {
+                return {
+                    label: classType,
+                    badge: 'bg-green-500/20 text-green-300 border-green-500/50',
+                    border: 'border-green-500/45 hover:border-green-400',
+                    dot: 'bg-green-500'
+                };
+            }
+            if (c.includes('gunner')) {
+                return {
+                    label: classType,
+                    badge: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/50',
+                    border: 'border-yellow-500/45 hover:border-yellow-400',
+                    dot: 'bg-yellow-400'
+                };
+            }
+            if (c.includes('assassin')) {
+                return {
+                    label: classType,
+                    badge: 'bg-purple-500/20 text-purple-300 border-purple-500/50',
+                    border: 'border-purple-500/45 hover:border-purple-400',
+                    dot: 'bg-purple-500'
+                };
+            }
+            if (c.includes('cosmic') || c.includes('colourful') || c.includes('colorful')) {
+                return {
+                    label: classType,
+                    badge: 'bg-pink-500/20 text-pink-300 border-pink-500/50',
+                    border: 'border-pink-500/45 hover:border-pink-400',
+                    dot: 'bg-pink-500'
+                };
+            }
+            return {
+                label: classType || 'Sin clase',
+                badge: 'bg-zinc-700/40 text-zinc-300 border-zinc-600/50',
+                border: 'border-red-900/50 hover:border-red-500/70',
+                dot: 'bg-red-500'
+            };
+        }
+
+        // =====================================================================
+        // CLASIFICACIÓN DE ECHOES: NORMAL/XP/STATS, EVO, UNIQUE/AWAKE, ABILITY+
+        // =====================================================================
+        function classifyEcho(row) {
+            const isAbility = String(row.abilityPowerUp || '').trim().toLowerCase() === 'true';
+            if (isAbility) return { sub: 'ability', label: 'Ability+' };
+
+            const icon = String(row.icon || '').toLowerCase();
+            const name = String(row.name || '').toLowerCase();
+            const isEvo = String(row.isEvolutionMaterial || '').trim().toLowerCase() === 'true';
+
+            if (icon.includes('awake') || name.includes('unique') || name.includes('awake')) {
+                return { sub: 'unique', label: 'Único / Despertar' };
+            }
+            if (isEvo || icon.includes('evo')) {
+                return { sub: 'evo', label: 'Evolución (EVO)' };
+            }
+            return { sub: 'normal', label: 'Normal / XP / Stats' };
+        }
+
+        // =====================================================================
+        // CONSTRUCCIÓN DE REGISTROS UNIFICADOS
+        // =====================================================================
+        function buildUnifiedRecords() {
+            const list = [];
+            const nameToMasterId = new Map();
+            const matchedMasterIds = new Set();
+
+            for (const [id, info] of state.masterIds.entries()) {
+                nameToMasterId.set(normalizeKey(info.name), id);
+            }
+
+            // 1. Monedas predefinidas (3000 - 3011)
+            for (const cur of CURRENCIES) {
+                const m = state.masterIds.get(cur.id);
+                if (m) matchedMasterIds.add(cur.id);
+                const name = m && m.name ? m.name : cur.name;
+                const sp = getSpriteUrls(`currency_${cur.id}`, cur.id);
+                list.push({
+                    uid: `cur_${cur.id}`,
+                    category: 'currency',
+                    categoryLabel: 'Moneda',
+                    sourceLabel: 'Currencies (3000–3011)',
+                    id: cur.id,
+                    name,
+                    locName: '',
+                    description: 'Recurso / moneda del juego (rango 3000–3011)',
+                    agentType: '',
+                    classType: '',
+                    echoSub: '',
+                    echoSubLabel: '',
+                    affinity: 'none',
+                    starLevel: 0,
+                    metaLine: `Índice #${cur.idx} • Moneda`,
+                    spritePrimary: sp.primary,
+                    spriteFallbacks: sp.fallbacks,
+                    stats: null,
+                    talismans: [],
+                    linkedRefs: [],
+                    raw: { id: cur.id, index: cur.idx, name }
+                });
+            }
+
+            // 2. Personajes (Characters.csv)
+            state.raw.characters.forEach((row, idx) => {
+                const rawName = row.name || row.locName || `Character #${idx + 1}`;
+                const locTitle = row.locName && state.crossRefs.get(row.locName) ? state.crossRefs.get(row.locName).title : '';
+                const displayName = locTitle || rawName;
+                const locDescObj = row.locDescription ? state.crossRefs.get(row.locDescription) : null;
+
+                let id = row.id || nameToMasterId.get(normalizeKey(rawName)) || nameToMasterId.get(normalizeKey(displayName)) || '';
+                if (!id && row.baseCharacter) {
+                    const baseN = parseInt(row.baseCharacter, 10);
+                    const starN = parseInt(row.starLevel, 10);
+                    if (!isNaN(baseN) && !isNaN(starN) && starN >= 1 && starN <= 5) {
+                        const cand = String(baseN + (starN - 1));
+                        id = state.masterIds.has(cand) ? cand : row.baseCharacter;
+                    } else {
+                        id = row.baseCharacter;
+                    }
+                }
+                if (!id) id = `CHAR-${idx + 1}`;
+                if (state.masterIds.has(id)) matchedMasterIds.add(id);
+
+                const agentType = (row.agentType || (displayName.toLowerCase().includes('eddie') ? 'Eddie' : 'Ally')).trim();
+                const classType = (row.classType || '').trim();
+                const starLevel = parseInt(row.starLevel, 10) || 0;
+                const affinity = (row.affinity || 'none').trim().toLowerCase();
+
+                const stats = {
+                    HP: { base: row.hp ?? '-', growth: row.hpGrowth ?? '-' },
+                    ATK: { base: row.atk ?? '-', growth: row.atkGrowth ?? '-' },
+                    DEF: { base: row.def ?? '-', growth: row.defGrowth ?? '-' },
+                    AP: { base: row.ap ?? '-', growth: row.apGrowth ?? '-' },
+                    MR: { base: row.mr ?? '-', growth: row.mrGrowth ?? '-' },
+                    SP: { base: row.sp ?? '-', growth: row.spGrowth ?? '-' }
+                };
+
+                const talismans = Object.entries(row)
+                    .filter(([k, v]) => /talismanslot/i.test(k) && v)
+                    .map(([slot, val]) => ({ slot, val }));
+
+                const linkedRefs = [];
+                Object.entries(row).forEach(([k, v]) => {
+                    if ((/ability|passive/i.test(k) || k === 'evolutionReq' || k === 'evolutionPro' || k === 'baseCharacter') && v && v !== '0') {
+                        const hit = state.crossRefs.get(v);
+                        linkedRefs.push({
+                            field: k,
+                            id: v,
+                            resolved: hit ? hit.title : ''
+                        });
+                    }
+                });
+
+                const spriteName = row.spriteName || row.icon || '';
+                const sp = getSpriteUrls(spriteName, id);
+
+                list.push({
+                    uid: `char_${id}_${idx}`,
+                    category: 'character',
+                    categoryLabel: 'Personaje',
+                    sourceLabel: 'Characters.csv',
+                    id: String(id),
+                    name: displayName,
+                    locName: row.locName || '',
+                    description: locDescObj ? locDescObj.desc || locDescObj.title : (row.locDescription || ''),
+                    agentType,
+                    classType,
+                    echoSub: '',
+                    echoSubLabel: '',
+                    affinity,
+                    starLevel,
+                    metaLine: `${agentType} • ${starLevel ? starLevel + '★' : 's/★'} • HP ${stats.HP.base}`,
+                    spritePrimary: sp.primary,
+                    spriteFallbacks: sp.fallbacks,
+                    stats,
+                    talismans,
+                    linkedRefs,
+                    raw: row
+                });
+            });
+
+            // 3. Runas (Runes.csv)
+            state.raw.runes.forEach((row, idx) => {
+                const id = String(row.id || `RUNE-${idx + 1}`);
+                const name = row.name || row.locName || `Rune ${id}`;
+                const sp = getSpriteUrls(row.icon, id);
+                const starLevel = parseInt(row.starLevel, 10) || 0;
+                const affinity = (row.affinity || 'none').trim().toLowerCase();
+                list.push({
+                    uid: `rune_${id}_${idx}`,
+                    category: 'rune',
+                    categoryLabel: 'Runa',
+                    sourceLabel: 'Runes.csv',
+                    id,
+                    name,
+                    locName: row.locName || '',
+                    description: row.locDescription || '',
+                    agentType: '',
+                    classType: '',
+                    echoSub: '',
+                    echoSubLabel: '',
+                    affinity,
+                    starLevel,
+                    metaLine: `${starLevel}★ • ${row.affinity || 'None'} • EvoMat: ${row.isEvolutionMaterial || 'False'}`,
+                    spritePrimary: sp.primary,
+                    spriteFallbacks: sp.fallbacks,
+                    stats: null,
+                    talismans: [],
+                    linkedRefs: [],
+                    raw: row
+                });
+            });
+
+            // 4. Almas (Souls.csv)
+            state.raw.souls.forEach((row, idx) => {
+                const id = String(row.id || `SOUL-${idx + 1}`);
+                const name = row.name || row.locName || `Soul ${id}`;
+                const sp = getSpriteUrls(row.icon, id);
+                const starLevel = parseInt(row.starLevel, 10) || 0;
+                const affinity = (row.affinity || 'none').trim().toLowerCase();
+                list.push({
+                    uid: `soul_${id}_${idx}`,
+                    category: 'soul',
+                    categoryLabel: 'Alma',
+                    sourceLabel: 'Souls.csv',
+                    id,
+                    name,
+                    locName: row.locName || '',
+                    description: row.locDescription || '',
+                    agentType: '',
+                    classType: '',
+                    echoSub: '',
+                    echoSubLabel: '',
+                    affinity,
+                    starLevel,
+                    metaLine: `${starLevel}★ • ${row.affinity || 'None'} • Loot: ${row.lootValue ?? '-'}`,
+                    spritePrimary: sp.primary,
+                    spriteFallbacks: sp.fallbacks,
+                    stats: null,
+                    talismans: [],
+                    linkedRefs: [],
+                    raw: row
+                });
+            });
+
+            // 5. Fragmentos (Fragments.csv)
+            state.raw.fragments.forEach((row, idx) => {
+                const id = String(row.id || `FRAG-${idx + 1}`);
+                const name = row.name || row.locName || `Fragment ${id}`;
+                const sp = getSpriteUrls(row.icon, id);
+                const starLevel = parseInt(row.starLevel, 10) || 0;
+                const affinity = (row.affinity || 'none').trim().toLowerCase();
+                const linkedRefs = [];
+                if (row.itemDefId) {
+                    const target = state.crossRefs.get(row.itemDefId);
+                    linkedRefs.push({ field: 'itemDefId', id: row.itemDefId, resolved: target ? target.title : '' });
+                }
+                list.push({
+                    uid: `frag_${id}_${idx}`,
+                    category: 'fragment',
+                    categoryLabel: 'Fragmento',
+                    sourceLabel: 'Fragments.csv',
+                    id,
+                    name,
+                    locName: row.locName || '',
+                    description: row.locDescription || '',
+                    agentType: '',
+                    classType: '',
+                    echoSub: '',
+                    echoSubLabel: '',
+                    affinity,
+                    starLevel,
+                    metaLine: `Req: ${row.quantityRequired ?? '-'} • Conv: ${row.convertPercent ?? 0}%`,
+                    spritePrimary: sp.primary,
+                    spriteFallbacks: sp.fallbacks,
+                    stats: null,
+                    talismans: [],
+                    linkedRefs,
+                    raw: row
+                });
+            });
+
+            // 6. Echoes (Echoes.csv)
+            state.raw.echoes.forEach((row, idx) => {
+                const id = String(row.id || `ECHO-${idx + 1}`);
+                const name = row.name || row.locName || `Echo ${id}`;
+                const echoInfo = classifyEcho(row);
+                const sp = getSpriteUrls(row.icon, id);
+                const starLevel = parseInt(row.starLevel, 10) || 0;
+                const affinity = (row.affinity || 'none').trim().toLowerCase();
+                list.push({
+                    uid: `echo_${id}_${idx}`,
+                    category: 'echo',
+                    categoryLabel: 'Echo',
+                    sourceLabel: 'Echoes.csv',
+                    id,
+                    name,
+                    locName: row.locName || '',
+                    description: row.locDescription || '',
+                    agentType: '',
+                    classType: '',
+                    echoSub: echoInfo.sub,
+                    echoSubLabel: echoInfo.label,
+                    affinity,
+                    starLevel,
+                    metaLine: `${echoInfo.label} • ${starLevel}★ • ${row.affinity || 'None'}`,
+                    spritePrimary: sp.primary,
+                    spriteFallbacks: sp.fallbacks,
+                    stats: null,
+                    talismans: [],
+                    linkedRefs: [],
+                    raw: row
+                });
+            });
+
+            // 7. Llaves (Keys.csv)
+            state.raw.keys.forEach((row, idx) => {
+                const id = String(row.id || `KEY-${idx + 1}`);
+                const name = row.name || row.locName || `Key ${id}`;
+                const sp = getSpriteUrls(row.icon || row.presentationTextureName, id);
+                const linkedRefs = [];
+                if (row.rewardItemDefId) {
+                    const target = state.crossRefs.get(row.rewardItemDefId);
+                    linkedRefs.push({ field: 'rewardItemDefId', id: row.rewardItemDefId, resolved: target ? target.title : '' });
+                }
+                list.push({
+                    uid: `key_${id}_${idx}`,
+                    category: 'key',
+                    categoryLabel: 'Llave',
+                    sourceLabel: 'Keys.csv',
+                    id,
+                    name,
+                    locName: row.locName || '',
+                    description: row.locDescription || '',
+                    agentType: '',
+                    classType: '',
+                    echoSub: '',
+                    echoSubLabel: '',
+                    affinity: 'none',
+                    starLevel: 0,
+                    metaLine: `Duración: ${row.duration ?? 0}s • Rareza: ${row.rarityValue ?? '-'}`,
+                    spritePrimary: sp.primary,
+                    spriteFallbacks: sp.fallbacks,
+                    stats: null,
+                    talismans: [],
+                    linkedRefs,
+                    raw: row
+                });
+            });
+
+            // 8. Variables (GlobalVariables.csv / AsyncPVPVariables.csv)
+            state.raw.variables.forEach((row, idx) => {
+                const id = String(row.id ?? idx);
+                const name = row.name || `Variable #${idx + 1}`;
+                const val = row.value ?? '';
+                list.push({
+                    uid: `var_${id}_${idx}`,
+                    category: 'variable',
+                    categoryLabel: 'Variable',
+                    sourceLabel: row.sourceTable || 'Variables',
+                    id,
+                    name,
+                    locName: '',
+                    description: `Valor: ${val}`,
+                    agentType: '',
+                    classType: '',
+                    echoSub: '',
+                    echoSubLabel: '',
+                    affinity: 'none',
+                    starLevel: 0,
+                    metaLine: `Valor: ${val}`,
+                    spritePrimary: '',
+                    spriteFallbacks: [],
+                    stats: null,
+                    talismans: [],
+                    linkedRefs: [],
+                    raw: row
+                });
+            });
+
+            // 9. IDs adicionales del archivo maestro que no estaban en otra tabla
+            for (const [id, info] of state.masterIds.entries()) {
+                if (matchedMasterIds.has(id)) continue;
+                const name = info.name || `ID ${id}`;
+                const isEddie = name.toLowerCase().includes('eddie');
+                const sp = getSpriteUrls(id, id);
+                list.push({
+                    uid: `master_${id}`,
+                    category: 'character',
+                    categoryLabel: 'ID Maestro',
+                    sourceLabel: 'Maestro IDs',
+                    id,
+                    name,
+                    locName: '',
+                    description: '',
+                    agentType: isEddie ? 'Eddie' : 'Ally',
+                    classType: '',
+                    echoSub: '',
+                    echoSubLabel: '',
+                    affinity: 'none',
+                    starLevel: 0,
+                    metaLine: `Índice #${info.index || '-'}`,
+                    spritePrimary: sp.primary,
+                    spriteFallbacks: sp.fallbacks,
+                    stats: null,
+                    talismans: [],
+                    linkedRefs: [],
+                    raw: info
+                });
+            }
+
+            state.records = list;
+            updateStats();
+            applyFilters();
+        }
+
+        function updateStats() {
+            let chars = 0, echoes = 0, rsf = 0, km = 0, varsCount = 0;
+            for (const r of state.records) {
+                if (r.category === 'character') chars++;
+                else if (r.category === 'echo') echoes++;
+                else if (r.category === 'rune' || r.category === 'soul' || r.category === 'fragment') rsf++;
+                else if (r.category === 'key' || r.category === 'currency') km++;
+                else if (r.category === 'variable') varsCount++;
+            }
+            dom.statTotal.textContent = state.records.length.toLocaleString();
+            dom.statChars.textContent = chars.toLocaleString();
+            dom.statEchoes.textContent = echoes.toLocaleString();
+            dom.statRsf.textContent = rsf.toLocaleString();
+            dom.statKm.textContent = km.toLocaleString();
+            dom.statVars.textContent = (varsCount + state.crossRefs.size).toLocaleString();
+        }
+
+        // =====================================================================
+        // FILTRADO Y RENDERIZADO
+        // =====================================================================
+        function applyFilters() {
+            const q = state.search.trim().toLowerCase();
+            state.filtered = state.records.filter(r => {
+                if (state.category !== 'all' && r.category !== state.category) return false;
+
+                if (state.agent !== 'all') {
+                    if (!r.agentType || r.agentType.toLowerCase() !== state.agent) return false;
+                }
+
+                if (state.classFilter !== 'all') {
+                    const c = (r.classType || '').toLowerCase();
+                    if (state.classFilter === 'mage') {
+                        if (!c.includes('mage') && !c.includes('magus')) return false;
+                    } else if (state.classFilter === 'cosmic') {
+                        if (!c.includes('cosmic') && !c.includes('colourful') && !c.includes('colorful')) return false;
+                    } else if (!c.includes(state.classFilter)) {
+                        return false;
+                    }
+                }
+
+                if (state.echoSub !== 'all') {
+                    if (r.category !== 'echo' || r.echoSub !== state.echoSub) return false;
+                }
+
+                if (state.affinity !== 'all') {
+                    if ((r.affinity || 'none') !== state.affinity) return false;
+                }
+
+                if (state.starFilter !== 'all') {
+                    if (String(r.starLevel) !== state.starFilter) return false;
+                }
+
+                if (q) {
+                    const iconVal = String(r.raw?.icon || r.raw?.spriteName || '').toLowerCase();
+                    const hay = `${r.id} ${r.name} ${r.locName} ${iconVal} ${r.categoryLabel} ${r.classType} ${r.metaLine}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+
+                return true;
+            });
+
+            state.page = 1;
+            renderCurrentView();
+        }
+
+        function renderCurrentView() {
+            const total = state.filtered.length;
+            const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+            if (state.page > totalPages) state.page = totalPages;
+
+            const start = (state.page - 1) * state.pageSize;
+            const slice = state.filtered.slice(start, start + state.pageSize);
+
+            dom.showingCount.textContent = total.toLocaleString();
+            dom.pageInfo.textContent = `Página ${state.page} de ${totalPages} (${total.toLocaleString()} registros)`;
+            dom.prevPage.disabled = state.page <= 1;
+            dom.nextPage.disabled = state.page >= totalPages;
+
+            if (state.viewMode === 'grid') {
+                dom.gridContainer.classList.remove('hidden');
+                dom.tableContainer.classList.add('hidden');
+                renderGrid(slice);
+            } else {
+                dom.gridContainer.classList.add('hidden');
+                dom.tableContainer.classList.remove('hidden');
+                renderTable(slice);
+            }
+        }
+
+        function renderGrid(items) {
+            if (items.length === 0) {
+                dom.gridContainer.innerHTML = `<div class="col-span-full glass-surface rounded-2xl p-10 text-center text-sm text-gray-400 border border-red-950">No hay registros que coincidan con los filtros actuales.</div>`;
+                return;
+            }
+
+            dom.gridContainer.innerHTML = items.map(item => {
+                const isChar = item.category === 'character';
+                const theme = isChar ? getClassTheme(item.classType) : {
+                    badge: 'bg-red-950/70 text-red-200 border-red-800/50',
+                    border: 'border-red-900/45 hover:border-red-500/70',
+                    dot: 'bg-red-500'
+                };
+
+                const classPill = isChar && item.classType
+                    ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${theme.badge} inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full ${theme.dot}"></span>${escapeHtml(item.classType)}</span>`
+                    : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${theme.badge}">${escapeHtml(item.categoryLabel)}</span>`;
+
+                const noteMark = state.notes[item.uid]
+                    ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-600/20 text-red-300 border border-red-500/30">Nota</span>`
+                    : '';
+
+                return `
+                <article class="glass-surface rounded-2xl p-4 border ${theme.border} transition flex flex-col justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        ${renderSpriteBox(item, 'w-12 h-12')}
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-1.5">
+                                <span class="font-mono text-xs font-bold text-red-400">${escapeHtml(item.id)}</span>
+                                ${noteMark}
+                            </div>
+                            <h3 class="text-sm font-bold text-white truncate mt-0.5" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</h3>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                ${classPill}
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="text-[11px] text-gray-400 truncate">${escapeHtml(item.metaLine)}</p>
+
+                    <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-red-950/80 text-[11px] font-semibold">
+                        <button data-action="copy-id" data-uid="${escapeHtml(item.uid)}" class="py-1.5 px-2 rounded-lg bg-obsidian hover:bg-red-950/60 text-gray-200 border border-red-900/40 transition truncate">Copiar ID</button>
+                        <button data-action="copy-cmd" data-uid="${escapeHtml(item.uid)}" class="py-1.5 px-2 rounded-lg bg-red-600/90 hover:bg-red-500 text-white transition truncate">Comando</button>
+                        <button data-action="detail" data-uid="${escapeHtml(item.uid)}" class="py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 transition truncate">Detalle</button>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function renderTable(items) {
+            if (items.length === 0) {
+                dom.tableBody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-gray-400">Sin resultados.</td></tr>`;
+                return;
+            }
+
+            dom.tableBody.innerHTML = items.map(item => {
+                const theme = item.category === 'character' ? getClassTheme(item.classType) : {
+                    badge: 'bg-red-950/70 text-red-200 border-red-800/50'
+                };
+                return `
+                <tr class="hover:bg-red-950/25 transition">
+                    <td class="py-2.5 px-4">${renderSpriteBox(item, 'w-9 h-9')}</td>
+                    <td class="py-2.5 px-4 font-mono font-bold text-red-400 whitespace-nowrap">${escapeHtml(item.id)}</td>
+                    <td class="py-2.5 px-4 font-semibold text-white">${escapeHtml(item.name)}</td>
+                    <td class="py-2.5 px-4 whitespace-nowrap">
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${theme.badge}">${escapeHtml(item.categoryLabel)}${item.classType ? ' • ' + escapeHtml(item.classType) : ''}</span>
+                    </td>
+                    <td class="py-2.5 px-4 text-gray-400">${escapeHtml(item.metaLine)}</td>
+                    <td class="py-2.5 px-4 text-right whitespace-nowrap space-x-1.5">
+                        <button data-action="copy-id" data-uid="${escapeHtml(item.uid)}" class="px-2.5 py-1 rounded-lg bg-obsidian hover:bg-red-950 text-gray-200 border border-red-900/40">ID</button>
+                        <button data-action="copy-cmd" data-uid="${escapeHtml(item.uid)}" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white">Cmd</button>
+                        <button data-action="detail" data-uid="${escapeHtml(item.uid)}" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white">Ver</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        // =====================================================================
+        // MODAL DE DETALLE
+        // =====================================================================
+        function openDetailModal(uid) {
+            const item = state.records.find(r => r.uid === uid);
+            if (!item) return;
+            state.activeRecord = item;
+
+            dom.modalSpriteBox.innerHTML = renderSpriteBox(item, 'w-full h-full');
+            dom.modalIdBadge.textContent = item.id;
+            dom.modalCatBadge.textContent = `${item.categoryLabel}${item.classType ? ' • ' + item.classType : ''}`;
+            dom.modalSourceBadge.textContent = item.sourceLabel;
+            dom.modalTitle.textContent = item.name;
+
+            if (item.description) {
+                dom.modalDescBox.textContent = item.description;
+                dom.modalDescBox.classList.remove('hidden');
+            } else {
+                dom.modalDescBox.classList.add('hidden');
+            }
+
+            if (item.stats) {
+                dom.modalStatsBox.classList.remove('hidden');
+                dom.modalStatsBox.innerHTML = `
+                    <div class="font-bold text-gray-200 uppercase tracking-wider text-[11px]">Estadísticas Base & Crecimiento</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        ${Object.entries(item.stats).map(([k, v]) => `
+                            <div class="bg-obsidian border border-red-950 rounded-xl p-2.5 flex items-center justify-between">
+                                <span class="font-mono font-bold text-red-400">${escapeHtml(k)}</span>
+                                <span class="font-mono text-white">${escapeHtml(v.base)} <span class="text-emerald-400 text-[11px]">(+${escapeHtml(v.growth)})</span></span>
+                            </div>
+                        `).join('')}
+                    </div>`;
+            } else {
+                dom.modalStatsBox.classList.add('hidden');
+            }
+
+            if (item.talismans && item.talismans.length > 0) {
+                dom.modalTalismansBox.classList.remove('hidden');
+                dom.modalTalismansBox.innerHTML = `
+                    <div class="font-bold text-gray-200 uppercase tracking-wider text-[11px]">Slots de Talismanes</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${item.talismans.map(t => `<span class="px-2.5 py-1 rounded-lg bg-obsidian border border-red-900/50 font-mono text-[11px] text-gray-200">${escapeHtml(t.slot)}: <strong class="text-red-300">${escapeHtml(t.val)}</strong></span>`).join('')}
+                    </div>`;
+            } else {
+                dom.modalTalismansBox.classList.add('hidden');
+            }
+
+            if (item.linkedRefs && item.linkedRefs.length > 0) {
+                dom.modalRefsBox.classList.remove('hidden');
+                dom.modalRefsBox.innerHTML = `
+                    <div class="font-bold text-gray-200 uppercase tracking-wider text-[11px]">Referencias / IDs Vinculados</div>
+                    <div class="space-y-1.5">
+                        ${item.linkedRefs.map(ref => `
+                            <div class="bg-obsidian border border-red-950 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <span class="text-gray-400 font-mono">${escapeHtml(ref.field)}:</span>
+                                    <span class="text-white font-semibold ml-1">${escapeHtml(ref.resolved || '(sin resolver en CSV)')}</span>
+                                </div>
+                                <button data-copy-ref="${escapeHtml(ref.id)}" class="px-2 py-0.5 rounded bg-red-600/25 hover:bg-red-600/45 text-red-200 font-mono text-[11px] flex-shrink-0">${escapeHtml(ref.id)}</button>
+                            </div>
+                        `).join('')}
+                    </div>`;
+            } else {
+                dom.modalRefsBox.classList.add('hidden');
+            }
+
+            dom.modalNoteInput.value = state.notes[item.uid] || '';
+            dom.modalNoteSaved.classList.add('opacity-0');
+            dom.modalRawJson.textContent = JSON.stringify(item.raw, null, 2);
+
+            dom.modal.classList.remove('hidden');
+            dom.modal.classList.add('flex');
+        }
+
+        function closeDetailModal() {
+            dom.modal.classList.add('hidden');
+            dom.modal.classList.remove('flex');
+            state.activeRecord = null;
+        }
+
+        // =====================================================================
+        // EVENTOS
+        // =====================================================================
+        dom.bgSlider.addEventListener('input', (e) => {
+            const pct = Number(e.target.value);
+            dom.bgLabel.textContent = `${pct}%`;
+            dom.bgOverlay.style.backgroundColor = `rgba(9, 6, 7, ${(pct / 100).toFixed(2)})`;
+        });
+
+        dom.btnRescan.addEventListener('click', async () => {
+            showToast('Recargando data/csv/...');
+            await loadAllLocalSources();
+            showToast('Datos actualizados');
+        });
+
+        dom.btnManual.addEventListener('click', () => dom.manualInput.click());
+        dom.manualInput.addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            for (const f of files) {
+                const txt = await f.text();
+                const lower = f.name.toLowerCase();
+                if (lower.includes('character_codes') || lower.endsWith('.txt') || lower.endsWith('.json')) {
+                    parseMasterIdsContent(txt);
+                } else if (lower.includes('character')) {
+                    state.raw.characters.push(...parseDelimited(txt));
+                } else if (lower.includes('rune')) {
+                    const rows = parseDelimited(txt);
+                    state.raw.runes.push(...rows);
+                    registerLookupRows(rows);
+                } else if (lower.includes('soul') && !lower.includes('fragment')) {
+                    const rows = parseDelimited(txt);
+                    state.raw.souls.push(...rows);
+                    registerLookupRows(rows);
+                } else if (lower.includes('fragment')) {
+                    const rows = parseDelimited(txt);
+                    state.raw.fragments.push(...rows);
+                    registerLookupRows(rows);
+                } else if (lower.includes('echo')) {
+                    const rows = parseDelimited(txt);
+                    state.raw.echoes.push(...rows);
+                    registerLookupRows(rows);
+                } else if (lower.includes('key')) {
+                    const rows = parseDelimited(txt);
+                    state.raw.keys.push(...rows);
+                    registerLookupRows(rows);
+                } else if (lower.includes('variable')) {
+                    const rows = parseDelimited(txt).map((r, i) => ({ id: r.id ?? String(i), sourceTable: f.name, ...r }));
+                    state.raw.variables.push(...rows);
+                } else {
+                    registerLookupRows(parseDelimited(txt));
+                }
+            }
+            dom.manualInfo.textContent = `${files.length} archivo(s) adicional(es) integrados.`;
+            buildUnifiedRecords();
+            showToast('Archivos manuales integrados');
+        });
+
+        dom.btnExport.addEventListener('click', () => {
+            const payload = state.filtered.map(r => ({
+                id: r.id,
+                name: r.name,
+                category: r.category,
+                agentType: r.agentType || undefined,
+                classType: r.classType || undefined,
+                echoSub: r.echoSub || undefined,
+                affinity: r.affinity !== 'none' ? r.affinity : undefined,
+                starLevel: r.starLevel || undefined,
+                note: state.notes[r.uid] || undefined,
+                raw: r.raw
+            }));
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'lotb_datos_e_ids.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON exportado');
+        });
+
+        dom.catTabs.addEventListener('click', (e) => {
+            const btn = e.target.closest('.cat-tab');
+            if (!btn) return;
+            state.category = btn.dataset.cat;
+
+            // === PARCHE 2.3: resetear filtros dependientes al cambiar de categoría ===
+            state.agent = 'all';
+            state.classFilter = 'all';
+            state.echoSub = 'all';
+            state.affinity = 'all';
+            state.starFilter = 'all';
+            dom.classFilter.value = 'all';
+            dom.echoSubFilter.value = 'all';
+            dom.affinityFilter.value = 'all';
+            dom.starFilter.value = 'all';
+            dom.agentFilterGroup.querySelectorAll('.agent-btn').forEach(b => {
+                b.className = 'agent-btn px-2.5 py-1 rounded-lg font-medium text-gray-400 hover:text-white';
+            });
+            const allAgentBtn = dom.agentFilterGroup.querySelector('[data-agent="all"]');
+            if (allAgentBtn) allAgentBtn.className = 'agent-btn px-2.5 py-1 rounded-lg font-semibold bg-red-600/30 text-red-200';
+            // === FIN PARCHE 2.3 ===
+
+            dom.catTabs.querySelectorAll('.cat-tab').forEach(b => {
+                b.className = 'cat-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-obsidian text-gray-300 hover:text-white border border-red-950 transition';
+            });
+            btn.className = 'cat-tab active px-3 py-1.5 rounded-xl text-xs font-bold bg-red-600 text-white transition';
+            applyFilters();
+        });
+
+        dom.agentFilterGroup.addEventListener('click', (e) => {
+            const btn = e.target.closest('.agent-btn');
+            if (!btn) return;
+            state.agent = btn.dataset.agent;
+            dom.agentFilterGroup.querySelectorAll('.agent-btn').forEach(b => {
+                b.className = 'agent-btn px-2.5 py-1 rounded-lg font-medium text-gray-400 hover:text-white';
+            });
+            btn.className = 'agent-btn px-2.5 py-1 rounded-lg font-semibold bg-red-600/30 text-red-200';
+            applyFilters();
+        });
+
+        dom.searchInput.addEventListener('input', (e) => {
+            state.search = e.target.value;
+            dom.btnClearSearch.classList.toggle('hidden', !state.search);
+            applyFilters();
+        });
+
+        dom.btnClearSearch.addEventListener('click', () => {
+            state.search = '';
+            dom.searchInput.value = '';
+            dom.btnClearSearch.classList.add('hidden');
+            applyFilters();
+        });
+
+        dom.classFilter.addEventListener('change', (e) => { state.classFilter = e.target.value; applyFilters(); });
+        dom.echoSubFilter.addEventListener('change', (e) => { state.echoSub = e.target.value; applyFilters(); });
+        dom.affinityFilter.addEventListener('change', (e) => { state.affinity = e.target.value; applyFilters(); });
+        dom.starFilter.addEventListener('change', (e) => { state.starFilter = e.target.value; applyFilters(); });
+
+        dom.viewGridBtn.addEventListener('click', () => {
+            state.viewMode = 'grid';
+            dom.viewGridBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white transition';
+            dom.viewTableBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white transition';
+            renderCurrentView();
+        });
+
+        dom.viewTableBtn.addEventListener('click', () => {
+            state.viewMode = 'table';
+            dom.viewTableBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white transition';
+            dom.viewGridBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-300 hover:text-white transition';
+            renderCurrentView();
+        });
+
+        dom.prevPage.addEventListener('click', () => {
+            if (state.page > 1) {
+                state.page--;
+                renderCurrentView();
+            }
+        });
+
+        dom.nextPage.addEventListener('click', () => {
+            const totalPages = Math.max(1, Math.ceil(state.filtered.length / state.pageSize));
+            if (state.page < totalPages) {
+                state.page++;
+                renderCurrentView();
+            }
+        });
+
+        function handleResultAction(e) {
+            const btn = e.target.closest('button[data-action]');
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const uid = btn.dataset.uid;
+            const item = state.records.find(r => r.uid === uid);
+            if (!item) return;
+
+            if (action === 'copy-id') copyText(item.id, 'ID copiado');
+            else if (action === 'copy-cmd') copyText(buildCommand(item.id), 'Comando copiado');
+            else if (action === 'detail') openDetailModal(uid);
+        }
+
+        dom.gridContainer.addEventListener('click', handleResultAction);
+        dom.tableBody.addEventListener('click', handleResultAction);
+
+        dom.closeModal.addEventListener('click', closeDetailModal);
+        dom.modal.addEventListener('click', (e) => {
+            if (e.target === dom.modal) closeDetailModal();
+        });
+
+        dom.modalCopyId.addEventListener('click', () => {
+            if (state.activeRecord) copyText(state.activeRecord.id, 'ID copiado');
+        });
+
+        dom.modalCopyCmd.addEventListener('click', () => {
+            if (state.activeRecord) copyText(buildCommand(state.activeRecord.id), 'Comando copiado');
+        });
+
+        dom.modalRefsBox.addEventListener('click', (e) => {
+            const refBtn = e.target.closest('button[data-copy-ref]');
+            if (refBtn) copyText(refBtn.dataset.copyRef, 'ID vinculado copiado');
+        });
+
+        dom.modalNoteInput.addEventListener('input', (e) => {
+            if (!state.activeRecord) return;
+            const val = e.target.value;
+            if (val.trim()) state.notes[state.activeRecord.uid] = val;
+            else delete state.notes[state.activeRecord.uid];
+            try { localStorage.setItem('lotb_notes_v4', JSON.stringify(state.notes)); } catch (err) {}
+            dom.modalNoteSaved.classList.remove('opacity-0');
+            clearTimeout(dom.modalNoteInput._t);
+            dom.modalNoteInput._t = setTimeout(() => dom.modalNoteSaved.classList.add('opacity-0'), 1200);
+        });
+
+        // Arranque automático al cargar la página
+        window.addEventListener('DOMContentLoaded', () => {
+            loadAllLocalSources();
+        });
+    </script>
+</body>
+</html>

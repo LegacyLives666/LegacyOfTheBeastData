@@ -1,0 +1,7 @@
+id,version,name,streakNumber,streakName,streakModifier_id
+0,1,Defense Bonus,2,DEFENSE_BONUS,140000022
+1,1,MR Bonus,4,MAGIC_RESIST_BONUS,140000023
+2,1,Attack Bonus,6,ATTACK_BONUS,140000019
+3,1,Magic Bonus,8,MAGIC_BONUS,140000021
+4,1,HP Bonus,10,HP_BONUS,140000020
+5,1,Special Bonus,10,SPECIAL_BONUS,140000024

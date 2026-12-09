@@ -1,0 +1,8 @@
+id,version,name,inputItemDefId,outputItemDefId,multiple,minCriterion1,maxCriterion1,inputItemSprite,outputItemSprite
+1,1,Ironite to Gold,3003,3002,2100,1,100,sl_icon_currency_shard,sl_icon_ferryman_gold
+2,1,Ironite to SoW,3003,3005,0.3333333,1,100,sl_icon_currency_shard,sl_icon_currency_hourglassPVP
+3,1,Ironite to SoT,3003,3000,1,1,10,sl_icon_currency_shard,sl_icon_currency_hourglass
+4,1,Ironite to SoT,3003,3000,0.75,11,20,sl_icon_currency_shard,sl_icon_currency_hourglass
+5,1,Ironite to SoT,3003,3000,0.6,21,30,sl_icon_currency_shard,sl_icon_currency_hourglass
+6,1,Ironite to SoT,3003,3000,0.5,31,40,sl_icon_currency_shard,sl_icon_currency_hourglass
+7,1,Ironite to SoT,3003,3000,0.375,41,100,sl_icon_currency_shard,sl_icon_currency_hourglass
